@@ -5,6 +5,7 @@ const ENDPOINTS = [
   { href: "/api/entries.json", label: "GET /api/entries.json" },
   { href: "/.well-known/agent.json", label: "GET /.well-known/agent.json" },
   { href: "/submit", label: "POST /api/submissions" },
+  { href: "/api/mcp", label: "POST /api/mcp" },
   { href: "/feed.xml", label: "GET /feed.xml" },
 ] as const;
 

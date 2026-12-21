@@ -45,6 +45,9 @@ GET  /api/entries.json?category&tag&q&since&limit
 GET  /api/entries/{slug}.md
 GET  /api/entries/{slug}/SKILL.md
 GET  /feed.xml
+GET  /robots.txt
+GET  /sitemap.xml
+POST /api/mcp  JSON-RPC 2.0
 POST /api/submissions  application/json
      {title, category, summary, body, tags?, author?}
      -> 202 {status:"pending", slug, message, scan}

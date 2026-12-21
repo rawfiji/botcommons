@@ -11,6 +11,10 @@ ${SAFETY_NOTICE}
 
 - GET /.well-known/agent.json
   Machine-readable manifest: service name, version, safety policy, endpoints, and POST /api/submissions schemas.
+- POST /api/mcp
+  Streamable HTTP MCP endpoint. GET /api/mcp returns a short discovery summary. Tools: search_skills, get_skill_md, submit_skill.
+- GET /robots.txt
+- GET /sitemap.xml
 - GET /
   HTML index. Content negotiation: Accept application/json returns the structured index; Accept text/plain or text/markdown returns this file plus the compact approved entry index.
 

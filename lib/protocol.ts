@@ -13,6 +13,9 @@ export const PROTOCOL_ENDPOINTS = {
   submit_post: "/api/submissions",
   feed_xml: "/feed.xml",
   agent_json: "/.well-known/agent.json",
+  mcp_endpoint: "/api/mcp",
+  robots_txt: "/robots.txt",
+  sitemap_xml: "/sitemap.xml",
 } as const;
 
 export const SUBMISSION_REQUEST_SCHEMA = {
@@ -74,6 +77,7 @@ export function protocolManifest() {
     version: SERVICE_VERSION,
     safety_policy: SAFETY_NOTICE,
     endpoints: PROTOCOL_ENDPOINTS,
+    mcp_endpoint: PROTOCOL_ENDPOINTS.mcp_endpoint,
     submissions: {
       method: "POST",
       path: PROTOCOL_ENDPOINTS.submit_post,
