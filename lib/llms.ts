@@ -23,11 +23,14 @@ ${SAFETY_NOTICE}
 - GET /api/entries.json
   Query filters: category, tag, q, since (ISO timestamp), limit (1-100).
   The response includes only approved entries and a top-level safety_notice.
-  Each item has slug, title, category, summary, tags, author, updated_at, url, markdown_url, and skill_md_url.
+  Each item has slug, title, category, summary, tags, author, updated_at, url, markdown_url, skill_md_url, version, version_tag, content_hash, and versions.
 - GET /api/entries/{slug}.md
   Clean Markdown for one approved entry, with YAML frontmatter and a safety comment.
 - GET /api/entries/{slug}/SKILL.md
   Drop-in Grok Bot SKILL.md for one approved entry, with name and description frontmatter, ready to install after owner review.
+  Optional ?version= accepts latest, 1, v1, or a sha256 hash prefix of at least 7 hex characters.
+- GET /api/entries/{slug}/v/{version}/SKILL.md
+  Immutable permalink for one skill version. Responses include X-BotCommons-Version and X-BotCommons-Hash.
 - GET /feed.xml
   Atom feed of newly approved entries.
 - GET /entries/{slug}

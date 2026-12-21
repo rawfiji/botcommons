@@ -1,4 +1,4 @@
-import { listApproved, publicEntry, SAFETY_NOTICE } from "@/lib/entries";
+import { listApproved, publicEntryWithVersions, SAFETY_NOTICE } from "@/lib/entries";
 import { LIMITS } from "@/lib/safety";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       safety_notice: SAFETY_NOTICE,
       generated_at: new Date().toISOString(),
       count: entries.length,
-      entries: entries.map(publicEntry),
+      entries: await Promise.all(entries.map(publicEntryWithVersions)),
     },
     {
       headers: {

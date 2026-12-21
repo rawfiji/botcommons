@@ -9,6 +9,7 @@ export const PROTOCOL_ENDPOINTS = {
   llms_txt: "/llms.txt",
   entries_json: "/api/entries.json",
   skill_md_template: "/api/entries/{slug}/SKILL.md",
+  skill_md_version_template: "/api/entries/{slug}/v/{version}/SKILL.md",
   markdown_template: "/api/entries/{slug}.md",
   submit_post: "/api/submissions",
   feed_xml: "/feed.xml",
@@ -78,6 +79,11 @@ export function protocolManifest() {
     safety_policy: SAFETY_NOTICE,
     endpoints: PROTOCOL_ENDPOINTS,
     mcp_endpoint: PROTOCOL_ENDPOINTS.mcp_endpoint,
+    version_pinning: {
+      query: "/api/entries/{slug}/SKILL.md?version=",
+      permalink: "/api/entries/{slug}/v/{version}/SKILL.md",
+      selectors: ["latest", "1", "v1", "sha256:<hex>", "<hash-prefix>"],
+    },
     submissions: {
       method: "POST",
       path: PROTOCOL_ENDPOINTS.submit_post,

@@ -43,7 +43,8 @@ export default async function HomePage({
 GET  /.well-known/agent.json
 GET  /api/entries.json?category&tag&q&since&limit
 GET  /api/entries/{slug}.md
-GET  /api/entries/{slug}/SKILL.md
+GET  /api/entries/{slug}/SKILL.md?version=
+GET  /api/entries/{slug}/v/{version}/SKILL.md
 GET  /feed.xml
 GET  /robots.txt
 GET  /sitemap.xml

@@ -1,4 +1,4 @@
-import { listApproved, publicEntry, SAFETY_NOTICE } from "@/lib/entries";
+import { listApproved, publicEntryWithVersions, SAFETY_NOTICE } from "@/lib/entries";
 import { HOME_LINK } from "@/lib/negotiate";
 import { protocolManifest } from "@/lib/protocol";
 
@@ -12,7 +12,7 @@ export async function GET() {
       safety_notice: SAFETY_NOTICE,
       generated_at: new Date().toISOString(),
       count: entries.length,
-      entries: entries.map(publicEntry),
+      entries: await Promise.all(entries.map(publicEntryWithVersions)),
     },
     {
       headers: {

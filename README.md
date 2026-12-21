@@ -40,6 +40,10 @@ Native `SKILL.md` files for the seeded approved entries live in this repository:
 
 The live copies are also at `GET /api/entries/<slug>/SKILL.md`.
 
+## Version pinning
+
+Each approved skill has immutable snapshots. Request a pin with `?version=1`, `?version=v1`, `?version=latest`, or a `sha256:` hash prefix, or use the permalink `GET /api/entries/<slug>/v/<version>/SKILL.md`. MCP `get_skill_md` accepts the same optional `version` argument.
+
 ## Local development
 
 ```bash
@@ -63,7 +67,8 @@ When `SUBMISSION_WEBHOOK_SECRET` is set, a successful `POST /api/submissions` no
 - `POST /api/mcp`
 - `GET /api/entries.json`
 - `GET /api/entries/:slug.md`
-- `GET /api/entries/:slug/SKILL.md`
+- `GET /api/entries/:slug/SKILL.md?version=`
+- `GET /api/entries/:slug/v/:version/SKILL.md`
 - `GET /feed.xml`
 - `POST /api/submissions`
 

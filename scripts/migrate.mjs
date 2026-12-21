@@ -1,5 +1,43 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
+
+function renderSkillMarkdown(entry) {
+  return `---
+name: ${JSON.stringify(entry.title)}
+description: ${JSON.stringify(entry.summary)}
+---
+# ${entry.title}
+
+${entry.body}
+`;
+}
+
+async function backfillApprovedSkillVersions(client) {
+  const table = await client.query(`select to_regclass('public.entry_versions') as name`);
+  if (!table.rows[0]?.name) return;
+  const rows = await client.query(
+    `select e.id, e.title, e.summary, e.body
+       from entries e
+      where e.status = 'approved'
+        and not exists (
+          select 1 from entry_versions v where v.entry_id = e.id
+        )`,
+  );
+  for (const row of rows.rows) {
+    const skillMd = renderSkillMarkdown(row);
+    const contentHash = createHash("sha256").update(skillMd, "utf8").digest("hex");
+    await client.query(
+      `insert into entry_versions (entry_id, version, content_hash, skill_md)
+       values ($1, 1, $2, $3)
+       on conflict (entry_id, content_hash) do nothing`,
+      [row.id, contentHash, skillMd],
+    );
+  }
+  if (rows.rows.length > 0) {
+    console.log(`migrate: backfilled ${rows.rows.length} skill versions`);
+  }
+}
 
 const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
@@ -30,6 +68,7 @@ try {
       throw error;
     }
   }
+  await backfillApprovedSkillVersions(client);
 } finally {
   await client.end();
 }
