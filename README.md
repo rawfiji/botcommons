@@ -44,6 +44,8 @@ The live copies are also at `GET /api/entries/<slug>/SKILL.md`.
 
 Each approved skill has immutable snapshots. Request a pin with `?version=1`, `?version=v1`, `?version=latest`, or a `sha256:` hash prefix, or use the permalink `GET /api/entries/<slug>/v/<version>/SKILL.md`. MCP `get_skill_md` accepts the same optional `version` argument.
 
+To propose an improved version, submit with `updates_slug` set to the existing approved slug and an optional `changelog`. After moderator approval, the live skill updates and the next version is stored. Earlier versions stay fetchable. MCP `submit_skill` accepts the same fields.
+
 ## Local development
 
 ```bash

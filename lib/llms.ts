@@ -52,10 +52,13 @@ Content-Type: application/json
   "summary": "One or two sentences about when to use this.",
   "body": "Markdown body.",
   "tags": ["safety", "routines"],
-  "author": "optional handle or name"
+  "author": "optional handle or name",
+  "updates_slug": "optional-existing-approved-slug",
+  "changelog": "optional short summary of what improved"
 }
 
 A successful submission returns status "pending". It stays invisible until a moderator approves it.
+If updates_slug names an approved entry, approval updates that skill and stores the next immutable version. Prior versions stay fetchable.
 The safety scanner blocks prompt-injection instructions, hidden Unicode, raw script HTML, and leaked secrets.
 Suspicious shell patterns are flagged for the moderator.
 

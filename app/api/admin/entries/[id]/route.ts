@@ -5,7 +5,7 @@ import {
   mutationAllowed,
   unauthorized,
 } from "@/lib/admin";
-import { deleteEntry, getById, isUuid, setStatus, updateEntry } from "@/lib/entries";
+import { applyApprovedUpdate, deleteEntry, getById, isUuid, setStatus, updateEntry } from "@/lib/entries";
 import { scanSubmission } from "@/lib/safety";
 import { validateSubmission } from "@/lib/validate";
 
@@ -39,11 +39,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       body: entry.body,
       author: entry.author ?? "",
       tags: entry.tags,
+      changelog: entry.changelog ?? "",
     });
     if (scan.verdict === "block") {
       return new Response(null, { status: 303, headers: { location: "/admin" } });
     }
-    await setStatus(id, "approved", entry.moderator_note);
+    if (entry.updates_slug) {
+      const updated = await applyApprovedUpdate(entry);
+      if (!updated) {
+        return new Response(null, { status: 303, headers: { location: "/admin" } });
+      }
+    } else {
+      await setStatus(id, "approved", entry.moderator_note);
+    }
   } else if (action === "reject") {
     const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
     await setStatus(id, "rejected", note);
@@ -59,6 +67,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       body: form.get("body"),
       tags: form.get("tags"),
       author: form.get("author"),
+      updates_slug: entry.updates_slug,
+      changelog: entry.changelog,
     });
     if (!checked.ok) {
       return new Response(null, { status: 303, headers: { location: "/admin" } });

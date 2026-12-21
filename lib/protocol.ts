@@ -40,6 +40,15 @@ export const SUBMISSION_REQUEST_SCHEMA = {
       ],
     },
     author: { type: ["string", "null"], maxLength: LIMITS.author },
+    updates_slug: {
+      type: ["string", "null"],
+      description: "Optional slug of an existing approved entry. Approval writes the next immutable version of that skill.",
+    },
+    changelog: {
+      type: ["string", "null"],
+      maxLength: LIMITS.changelog,
+      description: "Optional short summary of what improved. Requires updates_slug.",
+    },
   },
 } as const;
 

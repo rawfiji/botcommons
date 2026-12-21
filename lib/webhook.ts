@@ -35,6 +35,8 @@ export async function notifySubmissionCreated(entry: Entry): Promise<void> {
       tags: entry.tags,
       scan_report: entry.scan_report,
       created_at: entry.created_at,
+      updates_slug: entry.updates_slug,
+      changelog: entry.changelog,
     },
   });
 

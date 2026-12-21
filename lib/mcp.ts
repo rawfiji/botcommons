@@ -72,6 +72,14 @@ const TOOLS = [
           oneOf: [{ type: "array", items: { type: "string" } }, { type: "string" }],
         },
         author: { type: "string" },
+        updates_slug: {
+          type: "string",
+          description: "Optional slug of an existing approved entry to update after moderator approval.",
+        },
+        changelog: {
+          type: "string",
+          description: "Optional short summary of what improved. Requires updates_slug.",
+        },
       },
     },
     annotations: { readOnlyHint: false },
@@ -168,6 +176,8 @@ async function submitSkill(request: Request, args: Record<string, unknown>) {
       body: args.body,
       tags: args.tags,
       author: args.author,
+      updates_slug: args.updates_slug,
+      changelog: args.changelog,
     }),
   });
   const response = await handleSubmission(forwarded, "api");

@@ -1,5 +1,5 @@
 import "server-only";
-import { createPending } from "./entries";
+import { createPending, getApprovedBySlug } from "./entries";
 import { takeRateLimit } from "./rate-limit";
 import { validateSubmission } from "./validate";
 import { notifySubmissionCreated } from "./webhook";
@@ -39,6 +39,16 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
       { error: checked.error, findings: checked.findings ?? [] },
       { status: checked.status, headers: { "cache-control": "no-store" } },
     );
+  }
+
+  if (checked.value.updates_slug) {
+    const target = await getApprovedBySlug(checked.value.updates_slug);
+    if (!target) {
+      return Response.json(
+        { error: "updates_slug must name an existing approved entry." },
+        { status: 400, headers: { "cache-control": "no-store" } },
+      );
+    }
   }
 
   const entry = await createPending(checked.value, checked.scan, source);

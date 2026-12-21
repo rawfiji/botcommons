@@ -101,6 +101,8 @@ function QueueSection({
             Scan: {entry.scan_report.verdict}
           </p>
           <pre className="scan">{JSON.stringify(entry.scan_report, null, 2)}</pre>
+          {entry.updates_slug ? <p className="meta">updates_slug: {entry.updates_slug}</p> : null}
+          {entry.changelog ? <p>Changelog: {entry.changelog}</p> : null}
           {entry.moderator_note ? <p>Note: {entry.moderator_note}</p> : null}
           <div className="admin-actions">
             {entry.status !== "approved" ? (

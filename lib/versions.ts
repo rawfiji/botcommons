@@ -8,6 +8,7 @@ export type SkillVersion = {
   version: number;
   content_hash: string;
   skill_md: string;
+  changelog: string | null;
   created_at: string;
 };
 
@@ -17,6 +18,7 @@ export type VersionRef = {
   content_hash: string;
   created_at: string;
   pinned_url: string;
+  changelog: string | null;
 };
 
 export type ResolvedSkill = {
@@ -41,6 +43,7 @@ function mapVersion(row: Record<string, unknown>): SkillVersion {
     version: Number(row.version),
     content_hash: String(row.content_hash),
     skill_md: String(row.skill_md),
+    changelog: row.changelog == null || String(row.changelog) === "" ? null : String(row.changelog),
     created_at: asIso(row.created_at),
   };
 }
@@ -52,6 +55,7 @@ function toRef(slug: string, row: SkillVersion): VersionRef {
     content_hash: `sha256:${row.content_hash}`,
     created_at: row.created_at,
     pinned_url: pinnedSkillUrl(slug, row.version),
+    changelog: row.changelog,
   };
 }
 
@@ -63,12 +67,15 @@ export async function listEntryVersions(entryId: string): Promise<SkillVersion[]
   return rows.map(mapVersion);
 }
 
-export async function snapshotEntryVersion(entry: {
-  id: string;
-  title: string;
-  summary: string;
-  body: string;
-}): Promise<SkillVersion> {
+export async function snapshotEntryVersion(
+  entry: {
+    id: string;
+    title: string;
+    summary: string;
+    body: string;
+  },
+  changelog: string | null = null,
+): Promise<SkillVersion> {
   const skillMd = renderSkillMarkdown(entry);
   const contentHash = skillContentHash(skillMd);
   const existing = await sql<Record<string, unknown>>(
@@ -83,11 +90,11 @@ export async function snapshotEntryVersion(entry: {
   );
   const nextVersion = Number(nextRows[0]?.next_version ?? 1);
   const inserted = await sql<Record<string, unknown>>(
-    `insert into entry_versions (entry_id, version, content_hash, skill_md)
-     values ($1, $2, $3, $4)
+    `insert into entry_versions (entry_id, version, content_hash, skill_md, changelog)
+     values ($1, $2, $3, $4, $5)
      on conflict (entry_id, content_hash) do nothing
      returning *`,
-    [entry.id, nextVersion, contentHash, skillMd],
+    [entry.id, nextVersion, contentHash, skillMd, changelog],
   );
   if (inserted[0]) return mapVersion(inserted[0]);
   const raced = await sql<Record<string, unknown>>(

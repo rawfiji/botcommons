@@ -20,6 +20,7 @@ export const LIMITS = {
   tag: 32,
   tags: 8,
   note: 500,
+  changelog: 500,
   query: 120,
 } as const;
 
@@ -149,6 +150,7 @@ export type ScanInput = {
   body: string;
   author: string;
   tags: string[];
+  changelog?: string;
 };
 
 export function scanSubmission(input: ScanInput): ScanReport {
@@ -159,6 +161,7 @@ export function scanSubmission(input: ScanInput): ScanReport {
     ["body", input.body],
     ["author", input.author],
     ["tags", input.tags.join(" ")],
+    ["changelog", input.changelog ?? ""],
   ];
 
   checkLength("title", input.title, 8, LIMITS.title, findings);

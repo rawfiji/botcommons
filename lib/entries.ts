@@ -27,6 +27,8 @@ export type Entry = {
   created_at: string;
   updated_at: string;
   published_at: string | null;
+  updates_slug: string | null;
+  changelog: string | null;
 };
 
 export type EntryFilters = {
@@ -63,6 +65,8 @@ function mapEntry(row: Record<string, unknown>): Entry {
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
     published_at: row.published_at == null ? null : asIso(row.published_at),
+    updates_slug: row.updates_slug == null || String(row.updates_slug) === "" ? null : String(row.updates_slug),
+    changelog: row.changelog == null || String(row.changelog) === "" ? null : String(row.changelog),
   };
 }
 
@@ -189,8 +193,8 @@ export async function createPending(
   const slug = await uniqueSlug(input.title);
   const rows = await sql<Record<string, unknown>>(
     `insert into entries (
-        slug, title, category, summary, body, tags, author, status, scan_report, source
-      ) values ($1, $2, $3, $4, $5, $6, $7, 'pending', $8::jsonb, $9)
+        slug, title, category, summary, body, tags, author, status, scan_report, source, updates_slug, changelog
+      ) values ($1, $2, $3, $4, $5, $6, $7, 'pending', $8::jsonb, $9, $10, $11)
       returning *`,
     [
       slug,
@@ -202,6 +206,8 @@ export async function createPending(
       input.author,
       JSON.stringify(scan),
       source,
+      input.updates_slug,
+      input.changelog,
     ],
   );
   return mapEntry(rows[0]);
@@ -227,9 +233,36 @@ export async function setStatus(
   );
   const entry = rows[0] ? mapEntry(rows[0]) : null;
   if (entry?.status === "approved") {
-    await snapshotEntryVersion(entry);
+    await snapshotEntryVersion(entry, entry.changelog);
   }
   return entry;
+}
+
+export async function applyApprovedUpdate(submission: Entry): Promise<Entry | null> {
+  if (!submission.updates_slug) return null;
+  const target = await getApprovedBySlug(submission.updates_slug);
+  if (!target) return null;
+  const updated = await updateEntry(
+    target.id,
+    {
+      title: submission.title,
+      category: submission.category,
+      summary: submission.summary,
+      body: submission.body,
+      tags: submission.tags,
+      author: submission.author,
+      updates_slug: null,
+      changelog: submission.changelog,
+    },
+    submission.scan_report,
+  );
+  if (!updated) return null;
+  await setStatus(
+    submission.id,
+    "unpublished",
+    `Applied as the next version of ${target.slug}.`,
+  );
+  return updated;
 }
 
 export async function updateEntry(
@@ -262,7 +295,7 @@ export async function updateEntry(
   );
   const entry = rows[0] ? mapEntry(rows[0]) : null;
   if (entry?.status === "approved") {
-    await snapshotEntryVersion(entry);
+    await snapshotEntryVersion(entry, input.changelog);
   }
   return entry;
 }

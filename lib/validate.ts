@@ -8,6 +8,8 @@ export type SubmissionInput = {
   body: string;
   tags: string[];
   author: string | null;
+  updates_slug: string | null;
+  changelog: string | null;
 };
 
 export type ValidationResult =
@@ -42,8 +44,20 @@ export function validateSubmission(raw: Record<string, unknown>): ValidationResu
   const summary = String(raw.summary ?? "").trim();
   const body = String(raw.body ?? "").trim();
   const authorRaw = String(raw.author ?? "").trim();
+  const updatesSlugRaw = String(raw.updates_slug ?? "").trim();
+  const changelogRaw = String(raw.changelog ?? "").trim();
   const category = parseCategory(String(raw.category ?? ""));
   const tags = normalizeTags(raw.tags);
+
+  if (updatesSlugRaw && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(updatesSlugRaw)) {
+    return { ok: false, status: 400, error: "updates_slug must be an existing approved entry slug." };
+  }
+  if (changelogRaw.length > LIMITS.changelog) {
+    return { ok: false, status: 400, error: `changelog must be ${LIMITS.changelog} characters or fewer.` };
+  }
+  if (changelogRaw && !updatesSlugRaw) {
+    return { ok: false, status: 400, error: "changelog requires updates_slug." };
+  }
 
   if (!category || !isCategoryId(category)) {
     return { ok: false, status: 400, error: "Choose a valid category." };
@@ -55,6 +69,7 @@ export function validateSubmission(raw: Record<string, unknown>): ValidationResu
     body,
     author: authorRaw,
     tags,
+    changelog: changelogRaw,
   });
 
   if (scan.verdict === "block") {
@@ -75,6 +90,8 @@ export function validateSubmission(raw: Record<string, unknown>): ValidationResu
       body,
       tags,
       author: authorRaw === "" ? null : authorRaw,
+      updates_slug: updatesSlugRaw === "" ? null : updatesSlugRaw,
+      changelog: changelogRaw === "" ? null : changelogRaw,
     },
     scan,
   };

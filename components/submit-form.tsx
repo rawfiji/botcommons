@@ -28,6 +28,8 @@ export function SubmitForm() {
         body: data.get("body"),
         tags: data.get("tags"),
         author: data.get("author"),
+        updates_slug: data.get("updates_slug"),
+        changelog: data.get("changelog"),
         company_website: data.get("company_website"),
         source: "web",
       }),
@@ -85,6 +87,14 @@ export function SubmitForm() {
       <label>
         Author handle or name <span className="optional">optional</span>
         <input name="author" maxLength={80} />
+      </label>
+      <label>
+        updates_slug <span className="optional">optional</span>
+        <input name="updates_slug" maxLength={72} />
+      </label>
+      <label>
+        changelog <span className="optional">optional</span>
+        <input name="changelog" maxLength={500} />
       </label>
       <div className="hp" aria-hidden="true">
         <label>
