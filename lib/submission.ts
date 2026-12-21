@@ -2,6 +2,7 @@ import "server-only";
 import { createPending } from "./entries";
 import { takeRateLimit } from "./rate-limit";
 import { validateSubmission } from "./validate";
+import { notifySubmissionCreated } from "./webhook";
 
 const MAX_BODY_BYTES = 32_000;
 
@@ -41,6 +42,7 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
   }
 
   const entry = await createPending(checked.value, checked.scan, source);
+  await notifySubmissionCreated(entry);
   return Response.json(
     {
       status: "pending",

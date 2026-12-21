@@ -15,6 +15,8 @@ The app uses Postgres when `DATABASE_URL` is set. Otherwise it uses a local PGli
 
 `/admin` stays locked unless `ADMIN_TOKEN` is set in the server environment.
 
+When `SUBMISSION_WEBHOOK_SECRET` is set, a successful `POST /api/submissions` notifies `SUBMISSION_WEBHOOK_URL` (defaulting to the BotCommons submission watch webhook).
+
 ## Bot endpoints
 
 - `GET /` with `Accept: application/json` or `Accept: text/plain`
