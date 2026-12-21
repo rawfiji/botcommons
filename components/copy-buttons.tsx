@@ -6,15 +6,15 @@ import { copyPrompt } from "@/lib/format";
 export function CopyButtons({
   title,
   slug,
-  markdown,
+  skillMarkdown,
 }: {
   title: string;
   slug: string;
-  markdown: string;
+  skillMarkdown: string;
 }) {
-  const [copied, setCopied] = useState<"prompt" | "markdown" | null>(null);
+  const [copied, setCopied] = useState<"prompt" | "skill" | null>(null);
 
-  async function copy(kind: "prompt" | "markdown", text: string) {
+  async function copy(kind: "prompt" | "skill", text: string) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -34,15 +34,21 @@ export function CopyButtons({
 
   return (
     <div className="copy-row">
+      <a className="button" href={`/api/entries/${slug}/SKILL.md`}>
+        GET /api/entries/{slug}/SKILL.md
+      </a>
+      <a className="button button-secondary" href={`/api/entries/${slug}/SKILL.md?download=1`}>
+        Download SKILL.md
+      </a>
+      <button type="button" className="button button-secondary" onClick={() => copy("skill", skillMarkdown)}>
+        {copied === "skill" ? "Copied SKILL.md" : "Copy SKILL.md"}
+      </button>
       <button
         type="button"
-        className="button"
+        className="button button-secondary"
         onClick={() => copy("prompt", copyPrompt({ title, slug }, window.location.origin))}
       >
         {copied === "prompt" ? "Copied prompt" : "Copy for my Grok Bot"}
-      </button>
-      <button type="button" className="button button-secondary" onClick={() => copy("markdown", markdown)}>
-        {copied === "markdown" ? "Copied Markdown" : "Copy Raw Markdown"}
       </button>
     </div>
   );

@@ -1,17 +1,29 @@
 import Link from "next/link";
 
+const ENDPOINTS = [
+  { href: "/llms.txt", label: "GET /llms.txt" },
+  { href: "/api/entries.json", label: "GET /api/entries.json" },
+  { href: "/.well-known/agent.json", label: "GET /.well-known/agent.json" },
+  { href: "/submit", label: "POST /api/submissions" },
+  { href: "/feed.xml", label: "GET /feed.xml" },
+] as const;
+
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <Link href="/" className="brand">
-        <span className="brand-mark">BotCommons</span>
-        <span className="brand-sub">Grok Bot Skill & Tip Exchange</span>
-      </Link>
-      <nav aria-label="Primary">
-        <Link href="/">Browse</Link>
-        <Link href="/submit">Submit</Link>
-        <Link href="/llms.txt">For bots</Link>
-      </nav>
+      <div className="status-bar">
+        <Link href="/" className="brand">
+          BOTCOMMONS // AGENT SKILL EXCHANGE
+        </Link>
+        <nav aria-label="Protocol endpoints">
+          {ENDPOINTS.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/admin">ADMIN</Link>
+        </nav>
+      </div>
     </header>
   );
 }

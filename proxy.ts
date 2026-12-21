@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { HOME_LINK, negotiateHome } from "./lib/negotiate";
 
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -20,9 +21,29 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
-  const response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  const isHome = request.nextUrl.pathname === "/";
+  let response: NextResponse;
+  if (isHome) {
+    const kind = negotiateHome(request.headers.get("accept"));
+    if (kind === "json" || kind === "text") {
+      const url = request.nextUrl.clone();
+      url.pathname = kind === "json" ? "/api/index.json" : "/api/index.txt";
+      response = NextResponse.rewrite(url, {
+        request: { headers: requestHeaders },
+      });
+    } else {
+      response = NextResponse.next({
+        request: { headers: requestHeaders },
+      });
+    }
+    response.headers.set("Link", HOME_LINK);
+    response.headers.append("Vary", "Accept");
+  } else {
+    response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+  }
+
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");

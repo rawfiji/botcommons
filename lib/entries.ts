@@ -78,6 +78,7 @@ export function publicEntry(entry: Entry) {
     safety_badge: entry.scan_report.verdict === "flag" ? "reviewed-with-flags" : "safety-scanned",
     url: `/entries/${entry.slug}`,
     markdown_url: `/api/entries/${entry.slug}.md`,
+    skill_md_url: `/api/entries/${entry.slug}/SKILL.md`,
   };
 }
 
@@ -264,6 +265,17 @@ safety_badge: ${entry.scan_report.verdict === "flag" ? "reviewed-with-flags" : "
 ${entry.summary}
 
 Tags: ${tags || "none"}
+
+${entry.body}
+`;
+}
+
+export function entrySkillMarkdown(entry: Entry): string {
+  return `---
+name: ${yamlEscape(entry.title)}
+description: ${yamlEscape(entry.summary)}
+---
+# ${entry.title}
 
 ${entry.body}
 `;

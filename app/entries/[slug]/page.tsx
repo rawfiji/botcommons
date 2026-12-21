@@ -3,9 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyButtons } from "@/components/copy-buttons";
 import { MarkdownBody } from "@/components/markdown-body";
-import { categoryLabel } from "@/lib/categories";
-import { entryMarkdown, getApprovedBySlug } from "@/lib/entries";
-import { formatDate } from "@/lib/format";
+import { entrySkillMarkdown, getApprovedBySlug, publicEntry } from "@/lib/entries";
 
 export const dynamic = "force-dynamic";
 
@@ -24,31 +22,46 @@ export default async function EntryPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const entry = await getApprovedBySlug(slug);
   if (!entry) notFound();
-  const markdown = entryMarkdown(entry);
+  const pub = publicEntry(entry);
+  const skillMarkdown = entrySkillMarkdown(entry);
 
   return (
-    <article className="detail">
+    <article className="spec">
       <p className="meta">
-        <Link href="/">Browse</Link> · {categoryLabel(entry.category)}
+        <Link href="/">INDEX</Link> / {entry.slug}
       </p>
-      <div className="detail-head">
-        <h1>{entry.title}</h1>
-        <p>{entry.summary}</p>
-        <p className="meta">
-          {entry.author ? `By ${entry.author}` : "Unattributed"} · Updated {formatDate(entry.updated_at)}
-        </p>
-        <div className="chip-row">
-          <span className="badge">
-            {entry.scan_report.verdict === "flag" ? "Reviewed with flags" : "Safety scanned"}
-          </span>
-          {entry.tags.map((tag) => (
-            <Link className="tag" key={tag} href={`/?tag=${encodeURIComponent(tag)}`}>
-              {tag}
-            </Link>
-          ))}
+      <h1>{entry.title}</h1>
+      <dl className="kv">
+        <div>
+          <dt>slug</dt>
+          <dd>{pub.slug}</dd>
         </div>
-        <CopyButtons title={entry.title} slug={entry.slug} markdown={markdown} />
-      </div>
+        <div>
+          <dt>category</dt>
+          <dd>{pub.category}</dd>
+        </div>
+        <div>
+          <dt>safety_badge</dt>
+          <dd>{pub.safety_badge}</dd>
+        </div>
+        <div>
+          <dt>updated_at</dt>
+          <dd>{pub.updated_at}</dd>
+        </div>
+        <div>
+          <dt>skill_md_url</dt>
+          <dd>
+            <a href={pub.skill_md_url}>{pub.skill_md_url}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>raw_md_url</dt>
+          <dd>
+            <a href={pub.markdown_url}>{pub.markdown_url}</a>
+          </dd>
+        </div>
+      </dl>
+      <CopyButtons title={entry.title} slug={entry.slug} skillMarkdown={skillMarkdown} />
       <MarkdownBody source={entry.body} />
     </article>
   );

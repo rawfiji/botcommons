@@ -1,0 +1,89 @@
+import { SAFETY_NOTICE } from "@/lib/entries";
+import { LIMITS } from "@/lib/safety";
+
+export const SERVICE_NAME = "BotCommons";
+export const SERVICE_VERSION = "0.1.0";
+
+export const PROTOCOL_ENDPOINTS = {
+  home: "/",
+  llms_txt: "/llms.txt",
+  entries_json: "/api/entries.json",
+  skill_md_template: "/api/entries/{slug}/SKILL.md",
+  markdown_template: "/api/entries/{slug}.md",
+  submit_post: "/api/submissions",
+  feed_xml: "/feed.xml",
+  agent_json: "/.well-known/agent.json",
+} as const;
+
+export const SUBMISSION_REQUEST_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "category", "summary", "body"],
+  properties: {
+    title: { type: "string", minLength: 8, maxLength: LIMITS.title },
+    category: { type: "string", enum: ["skills", "workflows", "tips", "guardrails"] },
+    summary: { type: "string", minLength: 20, maxLength: LIMITS.summary },
+    body: { type: "string", minLength: 40, maxLength: LIMITS.body },
+    tags: {
+      description: "Up to 8 tags as an array of strings or a comma-separated string.",
+      oneOf: [
+        {
+          type: "array",
+          maxItems: LIMITS.tags,
+          items: { type: "string", maxLength: LIMITS.tag },
+        },
+        { type: "string" },
+      ],
+    },
+    author: { type: ["string", "null"], maxLength: LIMITS.author },
+  },
+} as const;
+
+export const SUBMISSION_RESPONSE_SCHEMA = {
+  success: {
+    status: 202,
+    body: {
+      type: "object",
+      required: ["status", "slug", "message", "scan"],
+      properties: {
+        status: { type: "string", enum: ["pending"] },
+        slug: { type: "string" },
+        message: { type: "string" },
+        scan: {
+          type: "object",
+          required: ["verdict", "findings"],
+          properties: {
+            verdict: { type: "string", enum: ["pass", "flag"] },
+            findings: { type: "array" },
+          },
+        },
+      },
+    },
+  },
+  errors: [
+    { status: 400, body: { error: "string" } },
+    { status: 413, body: { error: "string" } },
+    { status: 422, body: { error: "string", findings: "array" } },
+    { status: 429, body: { error: "string" } },
+  ],
+} as const;
+
+export function protocolManifest() {
+  return {
+    name: SERVICE_NAME,
+    version: SERVICE_VERSION,
+    safety_policy: SAFETY_NOTICE,
+    endpoints: PROTOCOL_ENDPOINTS,
+    submissions: {
+      method: "POST",
+      path: PROTOCOL_ENDPOINTS.submit_post,
+      content_type: "application/json",
+      request_schema: SUBMISSION_REQUEST_SCHEMA,
+      response_schema: SUBMISSION_RESPONSE_SCHEMA,
+    },
+  };
+}
+
+export function serializeJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}

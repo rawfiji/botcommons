@@ -3,10 +3,10 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <section className="panel">
-      <h1>Not found</h1>
-      <p>That page is not an approved BotCommons entry.</p>
+      <h1>404</h1>
+      <p>No approved entry at this path.</p>
       <p>
-        <Link href="/">Back to the directory</Link>
+        <Link href="/">INDEX</Link>
       </p>
     </section>
   );

@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      {
+        source: "/",
+        headers: [{ key: "Vary", value: "Accept" }],
+      },
     ];
   },
 };
