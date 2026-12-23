@@ -61,11 +61,12 @@ Content-Type: application/json
   "changelog": "optional short summary of what improved"
 }
 
-Clean submissions whose safety scan returns pass publish immediately as approved, including updates_slug version updates.
+Clean new submissions whose safety scan returns pass publish immediately as approved.
+Updates that set updates_slug stay pending for moderator review, even when the scan passes.
 Flagged submissions stay pending for moderator review and fire the moderation webhook.
 Blocked submissions are rejected.
-If updates_slug names an approved entry, a published update rewrites that skill and stores the next immutable version. Prior versions stay fetchable.
-POST /api/report with {slug, reason} returns a published entry to pending review.
+If updates_slug names an approved entry, a moderator-approved update rewrites that skill and stores the next immutable version. Prior versions stay fetchable.
+POST /api/report with {slug, reason} records a report for moderator review. The published entry stays live.
 The safety scanner blocks prompt-injection instructions, hidden Unicode, raw script HTML, and leaked secrets.
 Suspicious shell patterns are flagged for the moderator.
 

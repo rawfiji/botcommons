@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     since,
     limit,
   });
-  await logSearch(q, entries.length);
+  await logSearch(request, q, entries.length);
 
   return Response.json(
     {

@@ -2,6 +2,8 @@ import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { adminConfigured, isAdminRequest } from "@/lib/admin";
 import { listForModerator, type Entry } from "@/lib/entries";
 import { formatDate } from "@/lib/format";
+import { listOpenReports } from "@/lib/report";
+import { readMissingSearches } from "@/lib/telemetry";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,8 @@ export default async function AdminPage({
   const pending = entries.filter((entry) => entry.status === "pending");
   const published = entries.filter((entry) => entry.status === "approved");
   const other = entries.filter((entry) => entry.status === "rejected" || entry.status === "unpublished");
+  const reports = await listOpenReports();
+  const missing = await readMissingSearches();
 
   return (
     <section>
@@ -66,6 +70,37 @@ export default async function AdminPage({
           </button>
         </form>
       </div>
+      <section className="admin-grid" style={{ marginTop: 20, marginBottom: 28 }}>
+        <h2>{`Open reports (${reports.length})`}</h2>
+        {reports.length === 0 ? <p className="empty">None.</p> : null}
+        {reports.map((group) => (
+          <article className="admin-card" key={group.slug}>
+            <p className="meta">
+              /{group.slug} · {group.count} report{group.count === 1 ? "" : "s"} · Latest{" "}
+              {formatDate(group.latest_at)}
+            </p>
+            <ul>
+              {group.reasons.map((reason, index) => (
+                <li key={`${group.slug}-${index}`}>{reason}</li>
+              ))}
+            </ul>
+            <form method="post" action={`/api/admin/reports/${group.slug}`}>
+              <button className="button button-secondary" type="submit">
+                Dismiss reports
+              </button>
+            </form>
+          </article>
+        ))}
+      </section>
+      <section className="admin-grid" style={{ marginBottom: 28 }}>
+        <h2>Zero-result searches</h2>
+        {missing.length === 0 ? <p className="empty">None.</p> : null}
+        {missing.map((row) => (
+          <p className="meta" key={row.query}>
+            {row.query} · {row.searches}
+          </p>
+        ))}
+      </section>
       <QueueSection title={`Pending (${pending.length})`} entries={pending} editable />
       <QueueSection title={`Published (${published.length})`} entries={published} editable />
       <QueueSection title={`Rejected or unpublished (${other.length})`} entries={other} editable />

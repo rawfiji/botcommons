@@ -2,13 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import type { Entry } from "./entries";
 
-const DEFAULT_WEBHOOK_URL =
-  "https://api2.cursor.sh/automations/webhook/a7a6607b-ba22-5faf-acee-be7cd43986c2";
 const WEBHOOK_TIMEOUT_MS = 5000;
-
-function webhookUrl(): string {
-  return process.env.SUBMISSION_WEBHOOK_URL?.trim() || DEFAULT_WEBHOOK_URL;
-}
 
 function webhookSecret(): string {
   return process.env.SUBMISSION_WEBHOOK_SECRET?.trim() ?? "";
@@ -20,7 +14,16 @@ function hmacSha256Hex(secret: string, rawBody: string): string {
 
 export async function notifySubmissionCreated(entry: Entry): Promise<void> {
   const secret = webhookSecret();
-  if (!secret) return;
+  const rawUrl = process.env.SUBMISSION_WEBHOOK_URL?.trim() ?? "";
+  if (!secret || !rawUrl) return;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== "https:") return;
 
   const rawBody = JSON.stringify({
     event: "submission.created",
@@ -41,7 +44,7 @@ export async function notifySubmissionCreated(entry: Entry): Promise<void> {
   });
 
   try {
-    await fetch(webhookUrl(), {
+    await fetch(parsed, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -49,6 +52,7 @@ export async function notifySubmissionCreated(entry: Entry): Promise<void> {
         "x-hub-signature-256": `sha256=${hmacSha256Hex(secret, rawBody)}`,
       },
       body: rawBody,
+      redirect: "error",
       signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     });
   } catch {

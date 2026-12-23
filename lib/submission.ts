@@ -1,5 +1,5 @@
 import "server-only";
-import { applyApprovedUpdate, createPending, getApprovedBySlug, setStatus } from "./entries";
+import { createPending, getApprovedBySlug, setStatus } from "./entries";
 import { takeRateLimit } from "./rate-limit";
 import { logSubmission } from "./telemetry";
 import { validateSubmission } from "./validate";
@@ -8,7 +8,7 @@ import { notifySubmissionCreated } from "./webhook";
 const MAX_BODY_BYTES = 32_000;
 
 export async function handleSubmission(request: Request, source: "web" | "api"): Promise<Response> {
-  const limited = await takeRateLimit(request, "submit", 8);
+  const limited = await takeRateLimit(request, "submit", 8, { globalLimit: 200 });
   if (!limited.ok) {
     return Response.json(
       { error: "Too many submissions from this network. Try again later." },
@@ -55,28 +55,7 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
 
   const entry = await createPending(checked.value, checked.scan, source);
 
-  if (checked.scan.verdict === "pass") {
-    if (entry.updates_slug) {
-      const updated = await applyApprovedUpdate(entry);
-      if (!updated) {
-        await logSubmission("pending");
-        return Response.json(
-          { error: "updates_slug must name an existing approved entry." },
-          { status: 400, headers: { "cache-control": "no-store" } },
-        );
-      }
-      await logSubmission("approved");
-      return Response.json(
-        {
-          status: "approved",
-          slug: updated.slug,
-          message: "Published. Clean submissions that pass the safety scan go live immediately.",
-          scan: { verdict: checked.scan.verdict, findings: checked.scan.findings },
-        },
-        { status: 200, headers: { "cache-control": "no-store" } },
-      );
-    }
-
+  if (checked.scan.verdict === "pass" && !entry.updates_slug) {
     const published = await setStatus(entry.id, "approved", null);
     await logSubmission("approved");
     return Response.json(
@@ -96,7 +75,9 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
     {
       status: "pending",
       slug: entry.slug,
-      message: "Queued for moderation. Flagged submissions stay hidden until a moderator approves them.",
+      message: entry.updates_slug
+        ? "Queued for moderation. Updates to published skills stay hidden until a moderator approves them."
+        : "Queued for moderation. Flagged submissions stay hidden until a moderator approves them.",
       scan: { verdict: checked.scan.verdict, findings: checked.scan.findings },
     },
     { status: 202, headers: { "cache-control": "no-store" } },

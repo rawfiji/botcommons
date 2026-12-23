@@ -5,6 +5,7 @@ import {
   publicEntryWithVersions,
   SAFETY_NOTICE,
 } from "@/lib/entries";
+import { takeRateLimit } from "@/lib/rate-limit";
 import { handleReport } from "@/lib/report";
 import { handleSubmission } from "@/lib/submission";
 import { logFetch, logSearch } from "@/lib/telemetry";
@@ -12,6 +13,7 @@ import { resolveSkillVersion } from "@/lib/versions";
 
 const PROTOCOL_VERSION = "2025-03-26";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_MCP_BYTES = 64_000;
 
 type JsonRpcId = string | number | null;
 
@@ -61,7 +63,7 @@ const TOOLS = [
   },
   {
     name: "submit_skill",
-    description: "Submit a skill. Clean scans publish immediately. Flagged scans stay pending for review. Uses the same validation, rate limit, and safety scanner as POST /api/submissions.",
+    description: "Submit a skill. Clean new scans publish immediately. Updates to published skills and flagged scans stay pending for review. Uses the same validation, rate limit, and safety scanner as POST /api/submissions.",
     inputSchema: {
       type: "object",
       required: ["title", "category", "summary", "body"],
@@ -88,7 +90,7 @@ const TOOLS = [
   },
   {
     name: "report_skill",
-    description: "Flag a published skill back into pending review with a short reason.",
+    description: "Record a moderator report for a published skill with a short reason. The skill stays published.",
     inputSchema: {
       type: "object",
       required: ["slug", "reason"],
@@ -121,7 +123,7 @@ function toolText(text: string, isError = false, meta?: Record<string, unknown>)
   };
 }
 
-async function searchSkills(args: Record<string, unknown>) {
+async function searchSkills(request: Request, args: Record<string, unknown>) {
   const limitRaw = args.limit;
   let limit = 50;
   if (limitRaw !== undefined) {
@@ -136,7 +138,7 @@ async function searchSkills(args: Record<string, unknown>) {
     tag: typeof args.tag === "string" ? args.tag : null,
     limit,
   });
-  await logSearch(typeof args.query === "string" ? args.query : null, entries.length);
+  await logSearch(request, typeof args.query === "string" ? args.query : null, entries.length);
   const items = await Promise.all(
     entries.map(async (entry) => {
       const pub = await publicEntryWithVersions(entry);
@@ -159,14 +161,14 @@ async function searchSkills(args: Record<string, unknown>) {
   return toolText(JSON.stringify({ safety_notice: SAFETY_NOTICE, count: items.length, summary, entries: items }, null, 2));
 }
 
-async function getSkillMd(args: Record<string, unknown>) {
+async function getSkillMd(request: Request, args: Record<string, unknown>) {
   const slug = String(args.slug ?? "");
   if (!SLUG.test(slug)) return toolText("Not found", true);
   const entry = await getApprovedBySlug(slug);
   if (!entry) return toolText("Not found", true);
   const resolved = await resolveSkillVersion(entry, typeof args.version === "string" ? args.version : null);
   if ("error" in resolved) return toolText(resolved.error, true);
-  await logFetch(entry.slug, resolved.version);
+  await logFetch(request, entry.slug, resolved.version);
   return toolText(resolved.skill_md, false, {
     safety_notice: SAFETY_NOTICE,
     skill_md_url: `/api/entries/${entry.slug}/SKILL.md`,
@@ -178,14 +180,20 @@ async function getSkillMd(args: Record<string, unknown>) {
   });
 }
 
+function forwardedHeaders(request: Request): HeadersInit {
+  return {
+    "content-type": "application/json",
+    "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "",
+    "x-vercel-forwarded-for": request.headers.get("x-vercel-forwarded-for") ?? "",
+    "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
+    "x-real-ip": request.headers.get("x-real-ip") ?? "",
+  };
+}
+
 async function reportSkill(request: Request, args: Record<string, unknown>) {
   const forwarded = new Request("http://botcommons.local/api/report", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
-      "x-real-ip": request.headers.get("x-real-ip") ?? "",
-    },
+    headers: forwardedHeaders(request),
     body: JSON.stringify({
       slug: args.slug,
       reason: args.reason,
@@ -199,11 +207,7 @@ async function reportSkill(request: Request, args: Record<string, unknown>) {
 async function submitSkill(request: Request, args: Record<string, unknown>) {
   const forwarded = new Request("http://botcommons.local/api/submissions", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
-      "x-real-ip": request.headers.get("x-real-ip") ?? "",
-    },
+    headers: forwardedHeaders(request),
     body: JSON.stringify({
       title: args.title,
       category: args.category,
@@ -223,8 +227,8 @@ async function submitSkill(request: Request, args: Record<string, unknown>) {
 async function callTool(request: Request, params: Record<string, unknown>) {
   const name = String(params.name ?? "");
   const args = asRecord(params.arguments);
-  if (name === "search_skills") return searchSkills(args);
-  if (name === "get_skill_md") return getSkillMd(args);
+  if (name === "search_skills") return searchSkills(request, args);
+  if (name === "get_skill_md") return getSkillMd(request, args);
   if (name === "submit_skill") return submitSkill(request, args);
   if (name === "report_skill") return reportSkill(request, args);
   return toolText(`Unknown tool: ${name}`, true);
@@ -267,14 +271,52 @@ async function handleOne(request: Request, message: JsonRpcRequest): Promise<{ s
 }
 
 export async function handleMcpPost(request: Request): Promise<Response> {
+  if (Number(request.headers.get("content-length")) > MAX_MCP_BYTES) {
+    return Response.json({ error: "Request is too large." }, {
+      status: 413,
+      headers: { ...MCP_CORS, "cache-control": "no-store" },
+    });
+  }
+
+  const raw = await request.text();
+  if (Buffer.byteLength(raw, "utf8") > MAX_MCP_BYTES) {
+    return Response.json({ error: "Request is too large." }, {
+      status: 413,
+      headers: { ...MCP_CORS, "cache-control": "no-store" },
+    });
+  }
+
   let parsed: unknown;
   try {
-    parsed = await request.json();
+    parsed = JSON.parse(raw);
   } catch {
     return Response.json(rpcError(null, -32700, "Parse error"), {
       status: 200,
       headers: { ...MCP_CORS, "cache-control": "no-store" },
     });
+  }
+
+  if (Array.isArray(parsed) && parsed.length > 10) {
+    return Response.json(rpcError(null, -32600, "Invalid Request"), {
+      status: 200,
+      headers: { ...MCP_CORS, "cache-control": "no-store" },
+    });
+  }
+
+  const weight = Array.isArray(parsed) ? Math.max(1, parsed.length) : 1;
+  const limited = await takeRateLimit(request, "mcp", 600, { weight, globalLimit: 3000 });
+  if (!limited.ok) {
+    return Response.json(
+      { error: "Too many MCP requests from this network. Try again later." },
+      {
+        status: 429,
+        headers: {
+          ...MCP_CORS,
+          "retry-after": String(limited.retryAfter),
+          "cache-control": "no-store",
+        },
+      },
+    );
   }
 
   if (Array.isArray(parsed)) {

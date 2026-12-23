@@ -1,6 +1,7 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { PUBLIC_ORIGIN } from "./origin";
 
 export const ADMIN_COOKIE = "bc_admin";
 const SESSION_HOURS = 12;
@@ -21,7 +22,7 @@ export function tokensMatch(provided: string, expected: string): boolean {
 
 export function signSession(token: string, now = Date.now()): string {
   const exp = Math.floor(now / 1000) + SESSION_HOURS * 3600;
-  const nonce = createHmac("sha256", token).update(String(now)).digest("hex").slice(0, 16);
+  const nonce = randomBytes(8).toString("hex");
   const payload = `v1.${exp}.${nonce}`;
   const sig = createHmac("sha256", token).update(payload).digest("hex");
   return `${payload}.${sig}`;
@@ -47,8 +48,15 @@ export async function isAdminRequest(): Promise<boolean> {
   return verifySession(value, token);
 }
 
+function cookieSecure(request: Request): boolean {
+  return (
+    process.env.NODE_ENV === "production" ||
+    new URL(request.url).protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https"
+  );
+}
+
 export function sessionCookie(value: string, request: Request): string {
-  const secure = new URL(request.url).protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
   const parts = [
     `${ADMIN_COOKIE}=${value}`,
     "Path=/",
@@ -56,23 +64,21 @@ export function sessionCookie(value: string, request: Request): string {
     "SameSite=Lax",
     `Max-Age=${SESSION_HOURS * 3600}`,
   ];
-  if (secure) parts.push("Secure");
+  if (cookieSecure(request)) parts.push("Secure");
   return parts.join("; ");
 }
 
 export function clearSessionCookie(request: Request): string {
-  const secure = new URL(request.url).protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
   const parts = [`${ADMIN_COOKIE}=`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"];
-  if (secure) parts.push("Secure");
+  if (cookieSecure(request)) parts.push("Secure");
   return parts.join("; ");
 }
 
 export function mutationAllowed(request: Request): boolean {
   const site = request.headers.get("sec-fetch-site");
-  if (site === "same-origin" || site === "none") return true;
+  if (site === "same-origin") return true;
   if (site) return false;
-  const origin = request.headers.get("origin");
-  return origin !== null && origin !== "null" && origin !== "";
+  return request.headers.get("origin") === PUBLIC_ORIGIN;
 }
 
 export function unauthorized(): Response {

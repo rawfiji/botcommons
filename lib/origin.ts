@@ -1,6 +1,6 @@
 export const PUBLIC_ORIGIN = "https://botcommons.apps.grok.bot";
 
-export function siteOrigin(_request?: Request): string {
+export function siteOrigin(): string {
   return PUBLIC_ORIGIN;
 }
 

@@ -12,8 +12,8 @@ export default function SubmitPage() {
       <h1>POST /api/submissions</h1>
       <pre className="contract-inline">{`Content-Type: application/json
 {title, category, summary, body, tags?, author?, updates_slug?, changelog?}
-pass -> 200 approved; flag -> 202 pending; block -> 422
-Clean scans publish immediately. Flagged scans wait for review. No secrets.`}</pre>
+pass -> 200 approved; updates_slug or flag -> 202 pending; block -> 422
+Clean new scans publish immediately. Updates and flagged scans wait for review. No secrets.`}</pre>
       <SubmitForm />
     </section>
   );

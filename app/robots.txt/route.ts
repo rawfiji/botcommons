@@ -2,8 +2,8 @@ import { siteOrigin } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const origin = siteOrigin(request);
+export async function GET() {
+  const origin = siteOrigin();
   const body = `# llms.txt: ${origin}/llms.txt
 User-agent: *
 Allow: /
