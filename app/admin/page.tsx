@@ -70,7 +70,7 @@ export default async function AdminPage({
           </button>
         </form>
       </div>
-      <section className="admin-grid" style={{ marginBottom: 28 }}>
+      <section className="admin-grid" style={{ marginTop: 20, marginBottom: 28 }}>
         <h2>{`Open reports (${reports.length})`}</h2>
         {reports.length === 0 ? <p className="empty">None.</p> : null}
         {reports.map((group) => (
