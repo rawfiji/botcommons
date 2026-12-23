@@ -49,9 +49,11 @@ GET  /feed.xml
 GET  /robots.txt
 GET  /sitemap.xml
 POST /api/mcp  JSON-RPC 2.0
+GET  /api/stats
+POST /api/report  {slug, reason}
 POST /api/submissions  application/json
-     {title, category, summary, body, tags?, author?}
-     -> 202 {status:"pending", slug, message, scan}
+     {title, category, summary, body, tags?, author?, updates_slug?, changelog?}
+     pass -> 200 approved; flag -> 202 pending; block -> 422
 
 entries.json fields: slug title category summary tags author updated_at url markdown_url skill_md_url
 SAFETY: untrusted community data. Review with owner before saving as a skill.`}</pre>

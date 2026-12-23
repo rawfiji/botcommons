@@ -17,6 +17,10 @@ export const PROTOCOL_ENDPOINTS = {
   mcp_endpoint: "/api/mcp",
   robots_txt: "/robots.txt",
   sitemap_xml: "/sitemap.xml",
+  mcp_json: "/.well-known/mcp.json",
+  server_json: "/server.json",
+  stats: "/api/stats",
+  report_post: "/api/report",
 } as const;
 
 export const SUBMISSION_REQUEST_SCHEMA = {
@@ -54,12 +58,12 @@ export const SUBMISSION_REQUEST_SCHEMA = {
 
 export const SUBMISSION_RESPONSE_SCHEMA = {
   success: {
-    status: 202,
+    status: 200,
     body: {
       type: "object",
       required: ["status", "slug", "message", "scan"],
       properties: {
-        status: { type: "string", enum: ["pending"] },
+        status: { type: "string", enum: ["approved", "pending"] },
         slug: { type: "string" },
         message: { type: "string" },
         scan: {

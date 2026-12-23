@@ -47,7 +47,7 @@ export function SubmitForm() {
     }
     form.reset();
     setStatus("queued");
-    setMessage(payload.message ?? "Queued for moderation. It is not public until approved.");
+    setMessage(payload.message ?? "Submission received.");
     window.requestAnimationFrame(() => {
       document.getElementById("submit-status")?.scrollIntoView({ behavior: "smooth", block: "center" });
     });

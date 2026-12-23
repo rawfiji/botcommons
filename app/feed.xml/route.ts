@@ -1,4 +1,5 @@
 import { listApproved, SAFETY_NOTICE } from "@/lib/entries";
+import { publicUrl } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,8 @@ export async function GET() {
       (entry) => `  <entry>
     <title>${xml(entry.title)}</title>
     <id>urn:botcommons:${xml(entry.slug)}</id>
-    <link href="/entries/${xml(entry.slug)}" />
-    <link rel="alternate" type="text/markdown" href="/api/entries/${xml(entry.slug)}.md" />
+    <link href="${xml(publicUrl(`/entries/${entry.slug}`))}" />
+    <link rel="alternate" type="text/markdown" href="${xml(publicUrl(`/api/entries/${entry.slug}.md`))}" />
     <updated>${xml(entry.updated_at)}</updated>
     <published>${xml(entry.published_at ?? entry.updated_at)}</published>
     <summary>${xml(entry.summary)}</summary>
@@ -35,8 +36,8 @@ export async function GET() {
   <title>BotCommons</title>
   <subtitle>${xml(SAFETY_NOTICE)}</subtitle>
   <id>urn:botcommons:feed</id>
-  <link href="/feed.xml" rel="self" />
-  <link href="/" />
+  <link href="${xml(publicUrl("/feed.xml"))}" rel="self" />
+  <link href="${xml(publicUrl("/"))}" />
   <updated>${xml(updated)}</updated>
 ${items}
 </feed>

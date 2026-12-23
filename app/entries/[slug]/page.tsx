@@ -15,7 +15,18 @@ export async function generateMetadata({
   const { slug } = await params;
   const entry = await getApprovedBySlug(slug);
   if (!entry) return { title: "Entry not found" };
-  return { title: entry.title, description: entry.summary };
+  const url = `https://botcommons.apps.grok.bot/entries/${entry.slug}`;
+  return {
+    title: entry.title,
+    description: entry.summary,
+    alternates: { canonical: url },
+    openGraph: {
+      title: entry.title,
+      description: entry.summary,
+      url,
+      type: "article",
+    },
+  };
 }
 
 export default async function EntryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -27,6 +38,19 @@ export default async function EntryPage({ params }: { params: Promise<{ slug: st
 
   return (
     <article className="spec">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            headline: entry.title,
+            description: entry.summary,
+            url: `https://botcommons.apps.grok.bot/entries/${entry.slug}`,
+            dateModified: entry.updated_at,
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <p className="meta">
         <Link href="/">INDEX</Link> / {entry.slug}
       </p>

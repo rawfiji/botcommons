@@ -1,5 +1,6 @@
 import { listApproved, publicEntryWithVersions, SAFETY_NOTICE } from "@/lib/entries";
 import { LIMITS } from "@/lib/safety";
+import { logSearch } from "@/lib/telemetry";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
     since,
     limit,
   });
+  await logSearch(q, entries.length);
 
   return Response.json(
     {

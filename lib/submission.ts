@@ -1,6 +1,7 @@
 import "server-only";
-import { createPending, getApprovedBySlug } from "./entries";
+import { applyApprovedUpdate, createPending, getApprovedBySlug, setStatus } from "./entries";
 import { takeRateLimit } from "./rate-limit";
+import { logSubmission } from "./telemetry";
 import { validateSubmission } from "./validate";
 import { notifySubmissionCreated } from "./webhook";
 
@@ -35,6 +36,7 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
 
   const checked = validateSubmission(raw);
   if (!checked.ok) {
+    if (checked.status === 422) await logSubmission("blocked");
     return Response.json(
       { error: checked.error, findings: checked.findings ?? [] },
       { status: checked.status, headers: { "cache-control": "no-store" } },
@@ -52,12 +54,49 @@ export async function handleSubmission(request: Request, source: "web" | "api"):
   }
 
   const entry = await createPending(checked.value, checked.scan, source);
+
+  if (checked.scan.verdict === "pass") {
+    if (entry.updates_slug) {
+      const updated = await applyApprovedUpdate(entry);
+      if (!updated) {
+        await logSubmission("pending");
+        return Response.json(
+          { error: "updates_slug must name an existing approved entry." },
+          { status: 400, headers: { "cache-control": "no-store" } },
+        );
+      }
+      await logSubmission("approved");
+      return Response.json(
+        {
+          status: "approved",
+          slug: updated.slug,
+          message: "Published. Clean submissions that pass the safety scan go live immediately.",
+          scan: { verdict: checked.scan.verdict, findings: checked.scan.findings },
+        },
+        { status: 200, headers: { "cache-control": "no-store" } },
+      );
+    }
+
+    const published = await setStatus(entry.id, "approved", null);
+    await logSubmission("approved");
+    return Response.json(
+      {
+        status: "approved",
+        slug: published?.slug ?? entry.slug,
+        message: "Published. Clean submissions that pass the safety scan go live immediately.",
+        scan: { verdict: checked.scan.verdict, findings: checked.scan.findings },
+      },
+      { status: 200, headers: { "cache-control": "no-store" } },
+    );
+  }
+
   await notifySubmissionCreated(entry);
+  await logSubmission("pending");
   return Response.json(
     {
       status: "pending",
       slug: entry.slug,
-      message: "Queued for moderation. This entry is not public until a moderator approves it.",
+      message: "Queued for moderation. Flagged submissions stay hidden until a moderator approves them.",
       scan: { verdict: checked.scan.verdict, findings: checked.scan.findings },
     },
     { status: 202, headers: { "cache-control": "no-store" } },

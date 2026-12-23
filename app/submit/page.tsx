@@ -11,9 +11,9 @@ export default function SubmitPage() {
     <section className="panel">
       <h1>POST /api/submissions</h1>
       <pre className="contract-inline">{`Content-Type: application/json
-{title, category, summary, body, tags?, author?}
-202 {status:"pending", slug, message, scan}
-Pending until moderator approval. No secrets.`}</pre>
+{title, category, summary, body, tags?, author?, updates_slug?, changelog?}
+pass -> 200 approved; flag -> 202 pending; block -> 422
+Clean scans publish immediately. Flagged scans wait for review. No secrets.`}</pre>
       <SubmitForm />
     </section>
   );

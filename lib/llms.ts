@@ -12,7 +12,11 @@ ${SAFETY_NOTICE}
 - GET /.well-known/agent.json
   Machine-readable manifest: service name, version, safety policy, endpoints, and POST /api/submissions schemas.
 - POST /api/mcp
-  Streamable HTTP MCP endpoint. GET /api/mcp returns a short discovery summary. Tools: search_skills, get_skill_md, submit_skill.
+  Streamable HTTP MCP endpoint. GET /api/mcp returns a short discovery summary. Tools: search_skills, get_skill_md, submit_skill, report_skill.
+- GET /.well-known/mcp.json
+- GET /server.json
+- GET /api/stats
+- POST /api/report
 - GET /robots.txt
 - GET /sitemap.xml
 - GET /
@@ -57,8 +61,11 @@ Content-Type: application/json
   "changelog": "optional short summary of what improved"
 }
 
-A successful submission returns status "pending". It stays invisible until a moderator approves it.
-If updates_slug names an approved entry, approval updates that skill and stores the next immutable version. Prior versions stay fetchable.
+Clean submissions whose safety scan returns pass publish immediately as approved, including updates_slug version updates.
+Flagged submissions stay pending for moderator review and fire the moderation webhook.
+Blocked submissions are rejected.
+If updates_slug names an approved entry, a published update rewrites that skill and stores the next immutable version. Prior versions stay fetchable.
+POST /api/report with {slug, reason} returns a published entry to pending review.
 The safety scanner blocks prompt-injection instructions, hidden Unicode, raw script HTML, and leaked secrets.
 Suspicious shell patterns are flagged for the moderator.
 

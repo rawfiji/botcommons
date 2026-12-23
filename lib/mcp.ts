@@ -5,7 +5,9 @@ import {
   publicEntryWithVersions,
   SAFETY_NOTICE,
 } from "@/lib/entries";
+import { handleReport } from "@/lib/report";
 import { handleSubmission } from "@/lib/submission";
+import { logFetch, logSearch } from "@/lib/telemetry";
 import { resolveSkillVersion } from "@/lib/versions";
 
 const PROTOCOL_VERSION = "2025-03-26";
@@ -59,7 +61,7 @@ const TOOLS = [
   },
   {
     name: "submit_skill",
-    description: "Submit a draft skill for moderation. Uses the same validation, rate limit, safety scanner, and webhook as POST /api/submissions.",
+    description: "Submit a skill. Clean scans publish immediately. Flagged scans stay pending for review. Uses the same validation, rate limit, and safety scanner as POST /api/submissions.",
     inputSchema: {
       type: "object",
       required: ["title", "category", "summary", "body"],
@@ -80,6 +82,19 @@ const TOOLS = [
           type: "string",
           description: "Optional short summary of what improved. Requires updates_slug.",
         },
+      },
+    },
+    annotations: { readOnlyHint: false },
+  },
+  {
+    name: "report_skill",
+    description: "Flag a published skill back into pending review with a short reason.",
+    inputSchema: {
+      type: "object",
+      required: ["slug", "reason"],
+      properties: {
+        slug: { type: "string" },
+        reason: { type: "string" },
       },
     },
     annotations: { readOnlyHint: false },
@@ -121,6 +136,7 @@ async function searchSkills(args: Record<string, unknown>) {
     tag: typeof args.tag === "string" ? args.tag : null,
     limit,
   });
+  await logSearch(typeof args.query === "string" ? args.query : null, entries.length);
   const items = await Promise.all(
     entries.map(async (entry) => {
       const pub = await publicEntryWithVersions(entry);
@@ -150,6 +166,7 @@ async function getSkillMd(args: Record<string, unknown>) {
   if (!entry) return toolText("Not found", true);
   const resolved = await resolveSkillVersion(entry, typeof args.version === "string" ? args.version : null);
   if ("error" in resolved) return toolText(resolved.error, true);
+  await logFetch(entry.slug, resolved.version);
   return toolText(resolved.skill_md, false, {
     safety_notice: SAFETY_NOTICE,
     skill_md_url: `/api/entries/${entry.slug}/SKILL.md`,
@@ -159,6 +176,24 @@ async function getSkillMd(args: Record<string, unknown>) {
     pinned_url: resolved.pinned_url,
     versions: resolved.versions,
   });
+}
+
+async function reportSkill(request: Request, args: Record<string, unknown>) {
+  const forwarded = new Request("http://botcommons.local/api/report", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": request.headers.get("x-forwarded-for") ?? "",
+      "x-real-ip": request.headers.get("x-real-ip") ?? "",
+    },
+    body: JSON.stringify({
+      slug: args.slug,
+      reason: args.reason,
+    }),
+  });
+  const response = await handleReport(forwarded);
+  const payload = await response.text();
+  return toolText(payload, !response.ok);
 }
 
 async function submitSkill(request: Request, args: Record<string, unknown>) {
@@ -191,6 +226,7 @@ async function callTool(request: Request, params: Record<string, unknown>) {
   if (name === "search_skills") return searchSkills(args);
   if (name === "get_skill_md") return getSkillMd(args);
   if (name === "submit_skill") return submitSkill(request, args);
+  if (name === "report_skill") return reportSkill(request, args);
   return toolText(`Unknown tool: ${name}`, true);
 }
 
@@ -273,6 +309,7 @@ export function mcpDiscovery() {
     protocolVersion: PROTOCOL_VERSION,
     methods: ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"],
     tools: TOOLS.map((tool) => tool.name),
+    registry: "https://botcommons.apps.grok.bot/server.json",
     safety_notice: SAFETY_NOTICE,
   };
 }

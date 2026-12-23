@@ -1,4 +1,5 @@
 import { getApprovedBySlug, SAFETY_NOTICE } from "@/lib/entries";
+import { logFetch } from "@/lib/telemetry";
 import { resolveSkillVersion } from "@/lib/versions";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -18,6 +19,7 @@ export async function skillMarkdownResponse(
   if ("error" in resolved) {
     return new Response(resolved.error, { status: resolved.status });
   }
+  await logFetch(entry.slug, resolved.version);
 
   const headers = new Headers({
     "content-type": "text/markdown; charset=utf-8",
