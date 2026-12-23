@@ -19,7 +19,7 @@ export async function skillMarkdownResponse(
   if ("error" in resolved) {
     return new Response(resolved.error, { status: resolved.status });
   }
-  await logFetch(entry.slug, resolved.version);
+  await logFetch(request, entry.slug, resolved.version);
 
   const headers = new Headers({
     "content-type": "text/markdown; charset=utf-8",

@@ -17,8 +17,8 @@ function urlEntry(loc: string, lastmod?: string): string {
   return `  <url>\n    <loc>${xml(loc)}</loc>${mod}\n  </url>`;
 }
 
-export async function GET(request: Request) {
-  const origin = siteOrigin(request);
+export async function GET() {
+  const origin = siteOrigin();
   const entries = await listApproved({ limit: 100 });
   const urls = [
     urlEntry(`${origin}/`),
